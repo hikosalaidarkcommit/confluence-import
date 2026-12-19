@@ -1,3 +1,6 @@
+/** How imported images are embedded in the note. */
+export type ImageLinkStyle = 'wikilink' | 'markdown';
+
 export interface ConfluenceSettings {
     baseUrl: string;
     apiToken: string;
@@ -7,6 +10,8 @@ export interface ConfluenceSettings {
     enablePageIdCache: boolean;
     /** Download Confluence attachment images into the vault on import. */
     importImages: boolean;
+    /** Embed syntax for imported images: `![[...]]` or `![alt](...)`. */
+    imageLinkStyle: ImageLinkStyle;
 }
 
 export const DEFAULT_SETTINGS: ConfluenceSettings = {
@@ -16,7 +21,8 @@ export const DEFAULT_SETTINGS: ConfluenceSettings = {
     defaultSpace: '',
     enableDebugLogging: false,
     enablePageIdCache: true,
-    importImages: true
+    importImages: true,
+    imageLinkStyle: 'wikilink'
 };
 
 /**
@@ -40,6 +46,9 @@ export function parseStoredSettings(raw: unknown): ConfluenceSettings {
     if (typeof source.enableDebugLogging === 'boolean') settings.enableDebugLogging = source.enableDebugLogging;
     if (typeof source.enablePageIdCache === 'boolean') settings.enablePageIdCache = source.enablePageIdCache;
     if (typeof source.importImages === 'boolean') settings.importImages = source.importImages;
+    if (source.imageLinkStyle === 'wikilink' || source.imageLinkStyle === 'markdown') {
+        settings.imageLinkStyle = source.imageLinkStyle;
+    }
 
     return settings;
 }

@@ -64,6 +64,7 @@ function makeApp(overrides: Record<string, unknown> = {}) {
                 return f;
             }),
             getAbstractFileByPath: jest.fn().mockImplementation((p: string) => created.get(p) ?? null),
+            createFolder: jest.fn().mockResolvedValue(undefined),
             adapter: {},
         },
         metadataCache: {
@@ -75,8 +76,6 @@ function makeApp(overrides: Record<string, unknown> = {}) {
         },
         fileManager: {
             processFrontMatter: jest.fn().mockResolvedValue(undefined),
-            getAvailablePathForAttachment: jest.fn().mockImplementation(async (n: string) => `attachments/${n}`),
-            generateMarkdownLink: jest.fn().mockImplementation((f: TFile) => `![[${f.path.split('/').pop()}]]`),
             trashFile: jest.fn().mockResolvedValue(undefined),
         },
         __created: created,
@@ -153,7 +152,7 @@ describe('sync image flow', () => {
         Notice.reset();
     });
 
-    test('success: image downloaded, written to default attachment path, token replaced with local embed', async () => {
+    test('success: image written beside the note, token replaced with local embed', async () => {
         setupMocks();
         const app = makeApp();
         const service = new ConfluenceSyncService(app as never, settings, mockLogger);
@@ -163,7 +162,8 @@ describe('sync image flow', () => {
         const vault = (app as never as { vault: { modify: jest.Mock; createBinary: jest.Mock } }).vault;
         expect(vault.createBinary).toHaveBeenCalledTimes(1);
         const written: string = vault.modify.mock.calls[0][1];
-        expect(written).toContain('![[confluence-12345-');
+        expect(written).toContain('![[note.assets/confluence-12345-');
+        expect(written).not.toContain('attachments/confluence-');
         expect(written).not.toContain('%%CFIMG');
         expect(written).toContain('intro');
         expect(written).toContain('outro');

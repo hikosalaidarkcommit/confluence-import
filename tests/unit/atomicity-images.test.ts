@@ -46,6 +46,7 @@ function makeApp(overrides: Record<string, unknown> = {}) {
                 return f;
             }),
             getAbstractFileByPath: jest.fn().mockImplementation((p: string) => files.get(p) ?? null),
+            createFolder: jest.fn().mockResolvedValue(undefined),
         },
         metadataCache: {
             getFileCache: jest.fn().mockReturnValue({
@@ -54,8 +55,6 @@ function makeApp(overrides: Record<string, unknown> = {}) {
         },
         fileManager: {
             processFrontMatter: jest.fn().mockResolvedValue(undefined),
-            getAvailablePathForAttachment: jest.fn().mockImplementation(async (n: string) => `attachments/${n}`),
-            generateMarkdownLink: jest.fn().mockImplementation((f: TFile) => `![[${f.path.split('/').pop()}]]`),
             trashFile: jest.fn().mockResolvedValue(undefined),
         },
         __files: files,

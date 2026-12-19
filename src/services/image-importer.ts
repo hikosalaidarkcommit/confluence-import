@@ -1,5 +1,5 @@
-import { App, TFile, normalizePath } from 'obsidian';
-import { RemoteImageRef, ImageOutcome } from '../models';
+import { App, TFile } from 'obsidian';
+import { RemoteImageRef, ImageOutcome, ImageLinkStyle } from '../models';
 import { ConfluenceApiClient, ConfluenceApiError } from '../api/confluence-client';
 import { deterministicHash } from '../diff/diff-engine';
 import { PluginLogger } from '../utils/logger';
@@ -144,6 +144,51 @@ export function buildAttachmentFilename(pageId: string, sourceIdentity: string, 
     return `confluence-${safePageId}-${deterministicHash(sourceIdentity).slice(0, 12)}.${extension}`;
 }
 
+/** Characters that are illegal in vault path segments on any platform. */
+const ILLEGAL_PATH_CHARS = /[<>:"/\\|?*\u0000-\u001f\u007f]/g;
+
+/**
+ * Folder that holds a note's imported images: `<note folder>/<note basename>.assets`.
+ * Root notes get `<note basename>.assets` at the vault root. Only characters
+ * that are illegal in a path segment are replaced; Unicode, spaces and other
+ * characters are preserved. A note name of `.`/`..` falls back to `note` so the
+ * result can never traverse outside the note's folder.
+ */
+export function getNoteAssetFolderPath(notePath: string): string {
+    const cleaned = (notePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    const slash = cleaned.lastIndexOf('/');
+    const rawDir = slash >= 0 ? cleaned.slice(0, slash) : '';
+    // Drop empty and traversal segments so the folder can never escape the
+    // note's own folder.
+    const dir = rawDir.split('/').filter(seg => seg.length > 0 && seg !== '.' && seg !== '..').join('/');
+    let base = slash >= 0 ? cleaned.slice(slash + 1) : cleaned;
+    base = base.replace(/\.md$/i, '').replace(ILLEGAL_PATH_CHARS, '_').replace(/[. ]+$/g, '');
+    if (!base || base === '.' || base === '..') base = 'note';
+    const folder = `${base}.assets`;
+    return dir ? `${dir}/${folder}` : folder;
+}
+
+/** Path of `targetPath` relative to the note's folder (used by Markdown links). */
+export function getNoteRelativePath(notePath: string, targetPath: string): string {
+    const from = (notePath || '').replace(/\\/g, '/');
+    const slash = from.lastIndexOf('/');
+    const dir = slash >= 0 ? from.slice(0, slash) : '';
+    if (!dir) return targetPath;
+    const prefix = `${dir}/`;
+    return targetPath.startsWith(prefix) ? targetPath.slice(prefix.length) : targetPath;
+}
+
+/**
+ * Percent-encode a vault-relative path segment by segment so it is safe inside
+ * a Markdown link destination (spaces, parentheses, etc.).
+ */
+export function encodePathForMarkdownLink(relativePath: string): string {
+    return relativePath
+        .split('/')
+        .map(segment => encodeURIComponent(segment).replace(/[()']/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`))
+        .join('/');
+}
+
 /** Extract the base MIME type from a Content-Type header value. */
 export function extensionForMime(contentType: string): string | null {
     const mime = contentType.split(';')[0].trim().toLowerCase();
@@ -177,14 +222,17 @@ export class ImageImporter {
      * a safety bound, not a tuning knob.
      */
     private readonly downloadTimeoutMs: number;
+    /** Embed syntax for imported images: wiki (`![[...]]`) or Markdown (`![alt](...)`). */
+    private readonly imageLinkStyle: ImageLinkStyle;
 
     constructor(
         private app: App,
         private apiClient: ConfluenceApiClient,
         private logger: PluginLogger,
-        options?: { downloadTimeoutMs?: number }
+        options?: { downloadTimeoutMs?: number; imageLinkStyle?: ImageLinkStyle }
     ) {
         this.downloadTimeoutMs = options?.downloadTimeoutMs ?? IMAGE_DOWNLOAD_TIMEOUT_MS;
+        this.imageLinkStyle = options?.imageLinkStyle ?? 'wikilink';
     }
 
     /**
@@ -322,6 +370,8 @@ export class ImageImporter {
             if (!pending || outcome.status !== 'imported') continue;
 
             try {
+                const slash = pending.path.lastIndexOf('/');
+                if (slash > 0) await this.ensureFolder(pending.path.slice(0, slash));
                 const file = await this.app.vault.createBinary(pending.path, pending.data);
                 outcome.createdPath = file.path;
                 summary.createdPaths.push(file.path);
@@ -407,18 +457,34 @@ export class ImageImporter {
     }
 
     private buildLocalEmbed(file: TFile, notePath: string, ref: RemoteImageRef, identity: string): string {
-        const link = this.app.fileManager.generateMarkdownLink(file, notePath);
-        // generateMarkdownLink returns a non-embed link for binaries in some
-        // configs; ensure embed syntax.
-        const embed = link.startsWith('!') ? link : `!${link}`;
-        let finalized = embed;
-        if (ref.width) {
+        let embed: string;
+        if (this.imageLinkStyle === 'markdown') {
+            // Note-relative destination so the note and its assets folder can
+            // move together. Markdown image syntax has no standard width form.
+            const relative = encodePathForMarkdownLink(getNoteRelativePath(notePath, file.path));
+            const alt = (ref.alt || 'image').replace(/[\[\]\r\n]/g, ' ').trim() || 'image';
+            embed = `![${alt}](${relative})`;
+        } else {
             // Obsidian wiki-embed size syntax: ![[file.png|300]]
-            if (embed.startsWith('![[') && embed.endsWith(']]')) {
-                finalized = `${embed.slice(0, -2)}|${ref.width}]]`;
+            embed = ref.width ? `![[${file.path}|${ref.width}]]` : `![[${file.path}]]`;
+        }
+        return `${embed} ${buildImageMarker(identity)}`;
+    }
+
+    /** Create the target folder chain; only called immediately before a write. */
+    private async ensureFolder(folderPath: string): Promise<void> {
+        const parts = folderPath.split('/').filter(part => part.length > 0);
+        let current = '';
+        for (const part of parts) {
+            current = current ? `${current}/${part}` : part;
+            if (this.app.vault.getAbstractFileByPath(current)) continue;
+            try {
+                await this.app.vault.createFolder(current);
+            } catch (e) {
+                // Tolerate a concurrent creation only when the folder now exists.
+                if (!this.app.vault.getAbstractFileByPath(current)) throw e;
             }
         }
-        return `${finalized} ${buildImageMarker(identity)}`;
     }
 
     private async downloadOne(
@@ -482,50 +548,28 @@ export class ImageImporter {
         }
 
         const filename = buildAttachmentFilename(pageId, identity, extension);
+        const targetPath = `${getNoteAssetFolderPath(notePath)}/${filename}`;
 
-        // Reuse: if a plugin-owned file with the deterministic name already
-        // exists anywhere under the attachment path resolution, reuse it.
-        // Existence is recognized ONLY via the plugin's own deterministic
-        // prefix+hash name — unrelated files can never collide because the
-        // name embeds the content-source hash and the `confluence-` prefix.
-        const availablePath = normalizePath(
-            await this.app.fileManager.getAvailablePathForAttachment(filename, notePath)
-        );
-        const reusablePath = this.findExistingDeterministicFile(availablePath, filename);
-        if (reusablePath) {
-            const existing = this.app.vault.getAbstractFileByPath(reusablePath);
-            if (existing instanceof TFile) {
-                const outcome: ImageOutcome = {
-                    ref, status: 'reused',
-                    replacement: this.buildLocalEmbed(existing, notePath, ref, identity),
-                };
-                return { outcome, status: 'reused' };
-            }
+        // Reuse: the deterministic plugin-owned name embeds the content-source
+        // hash and the `confluence-` prefix, so an existing file at the exact
+        // target path IS our file from a previous pull. Unrelated files have
+        // different names and are never touched.
+        const existing = this.app.vault.getAbstractFileByPath(targetPath);
+        if (existing instanceof TFile) {
+            const outcome: ImageOutcome = {
+                ref, status: 'reused',
+                replacement: this.buildLocalEmbed(existing, notePath, ref, identity),
+            };
+            return { outcome, status: 'reused' };
         }
 
         // Buffer for phase 2 (write happens only after the second stale check).
-        this.pendingBuffers.set(ref.token, { path: availablePath, data, remoteUrl: absoluteUrl, identity });
+        this.pendingBuffers.set(ref.token, { path: targetPath, data, remoteUrl: absoluteUrl, identity });
         const outcome: ImageOutcome = {
             ref, status: 'imported',
             // Temporary; finalized in writeBuffers() with the real link.
             replacement: `![${ref.alt || 'image'}](${escapeUrlForMarkdown(absoluteUrl)})`,
         };
         return { outcome, status: 'imported', bufferBytes: data.byteLength };
-    }
-
-    /**
-     * getAvailablePathForAttachment appends " 1", " 2", … when the target
-     * exists. If the returned path differs from `<dir>/<filename>` AND the
-     * plain `<dir>/<filename>` exists, that existing file IS our
-     * deterministic plugin-owned file from a previous pull — reuse it.
-     */
-    private findExistingDeterministicFile(availablePath: string, filename: string): string | null {
-        if (availablePath.endsWith('/' + filename) || availablePath === filename) {
-            return null; // No collision — the deterministic name is free.
-        }
-        const dir = availablePath.substring(0, availablePath.lastIndexOf('/'));
-        const canonical = dir ? `${dir}/${filename}` : filename;
-        const existing = this.app.vault.getAbstractFileByPath(canonical);
-        return existing ? canonical : null;
     }
 }

@@ -47,13 +47,18 @@ the wrong tool — it has no write capability (see
 - **Empty-page protection**: If the Confluence page converts to an empty
   body, the pull is aborted instead of blanking your note.
 - **Image import** (optional, on by default): Confluence attachment images
-  are downloaded into your vault's configured default attachment location
-  and linked locally. Downloads are strictly limited to your configured
-  Confluence host (metadata-resolved URLs only), with PNG/JPEG/GIF/WebP/BMP
-  allowlist, 20 MB per image / 50 images / 100 MB per import limits, and a
-  30-second soft timeout per download. If a download fails or times out, the
-  note text still updates — the image stays as a remote link with a visible
-  callout containing the remote URL. External
+  are downloaded into a `<note name>.assets/` folder beside the note (for
+  `folder/My Note.md`, images go to `folder/My Note.assets/`) so the note and
+  its images move together. The **Image link format** setting controls how
+  they are embedded: `Wiki link ([[...]])` produces `![[...]]` embeds
+  (default, supports `|width`), and `Markdown syntax` produces image links
+  written as `![alt]` followed by the note-relative path in parentheses.
+  Downloads are strictly
+  limited to your configured Confluence host (metadata-resolved URLs only),
+  with PNG/JPEG/GIF/WebP/BMP allowlist, 20 MB per image / 50 images / 100 MB
+  per import limits, and a 30-second soft timeout per download. If a download
+  fails or times out, the note text still updates — the image stays as a
+  remote link with a visible callout containing the remote URL. External
   (non-Confluence) images are never downloaded and never see credentials;
   they remain remote links with a safety notice. If applying the note fails,
   attachments created during that attempt are moved to trash (no orphans).
@@ -88,7 +93,7 @@ the wrong tool — it has no write capability (see
 4. Click Install and then Enable
 
 ### Manual Installation
-1. Get the release archive `confluence-import-1.0.21.zip` (or the three
+1. Get the release archive `confluence-import-1.0.22.zip` (or the three
    files `main.js`, `manifest.json`, `styles.css`).
 2. Create a folder `confluence-import` in your vault's `.obsidian/plugins/` directory.
 3. Extract/put the three files flat in that folder.

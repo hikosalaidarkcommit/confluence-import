@@ -212,7 +212,9 @@ export class ConfluenceSyncService {
                 // Confluence is never written to.
                 await this.showPullPreview(diffResult, async () => {
                     let imageSummary: ImageImportSummary | null = null;
-                    const imageImporter = new ImageImporter(this.app, apiClient, this.logger);
+                    const imageImporter = new ImageImporter(this.app, apiClient, this.logger, {
+                        imageLinkStyle: this.settings.imageLinkStyle,
+                    });
                     try {
                         this.logger.info('Pull accepted. Verifying file state before apply.');
 
@@ -275,8 +277,8 @@ export class ConfluenceSyncService {
                         }
 
                         // IMAGE PHASE 2: write buffered attachments into the
-                        // vault (default attachment location), then replace
-                        // the exact placeholder tokens.
+                        // note-adjacent "<note name>.assets" folder, then
+                        // replace the exact placeholder tokens.
                         if (imageSummary) {
                             await imageImporter.writeBuffers(imageSummary, file.path);
                             body = ImageImporter.applyReplacements(body, imageSummary.outcomes);

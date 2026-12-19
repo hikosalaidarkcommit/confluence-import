@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.22] - 2026-12-19
+### Added
+- **Image link format setting**: choose how imported images are embedded — `Wiki link ([[...]])` (`![[...]]`, default, supports `|width`) or `Markdown syntax` (`![alt](path)` with a note-relative percent-encoded path). Both formats keep the hidden `<!-- confluence-import-image:… -->` marker used for pull identity, and invalid stored values fall back to `wikilink`.
+### Changed
+- **Imported images now live beside the note**: images are saved to a `<note name>.assets/` folder in the same folder as the note (`folder/My Note.md` → `folder/My Note.assets/`; vault-root `My Note.md` → `My Note.assets/`) instead of the vault's default attachment location, so the note and its images move together. Only illegal path characters in the note name are replaced (Unicode and spaces are preserved, `..` cannot escape the note folder); the folder is created only when a file is actually written. Previously imported images at the old location are not moved — a fresh import writes them beside the note.
+
 ## [1.0.21] - 2026-12-19
 ### Fixed
 - **Image download on Confluence Server**: the attachment listing request now sends `expand=version`, so self-hosted Confluence instances that omit the top-level `version` object from `/child/attachment` results still report `version.number` and images download normally instead of failing as `metadata-missing`.

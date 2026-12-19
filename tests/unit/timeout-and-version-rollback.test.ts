@@ -64,10 +64,9 @@ describe('image download soft timeout', () => {
                     return f;
                 }),
                 getAbstractFileByPath: jest.fn().mockImplementation((p: string) => created.get(p) ?? null),
+            createFolder: jest.fn().mockResolvedValue(undefined),
             },
             fileManager: {
-                getAvailablePathForAttachment: jest.fn().mockImplementation(async (n: string) => `attachments/${n}`),
-                generateMarkdownLink: jest.fn().mockImplementation((f: TFile) => `![[${f.path.split('/').pop()}]]`),
                 trashFile: jest.fn().mockResolvedValue(undefined),
             },
         };
@@ -253,6 +252,7 @@ describe('frontmatter version failure recovery', () => {
                     return f;
                 }),
                 getAbstractFileByPath: jest.fn().mockImplementation((p: string) => created.get(p) ?? null),
+            createFolder: jest.fn().mockResolvedValue(undefined),
                 adapter: {},
             },
             metadataCache: {
@@ -262,8 +262,6 @@ describe('frontmatter version failure recovery', () => {
             },
             fileManager: {
                 processFrontMatter: options.processFrontMatter ?? jest.fn().mockResolvedValue(undefined),
-                getAvailablePathForAttachment: jest.fn().mockImplementation(async (n: string) => `attachments/${n}`),
-                generateMarkdownLink: jest.fn().mockImplementation((f: TFile) => `![[${f.path.split('/').pop()}]]`),
                 trashFile: jest.fn().mockImplementation(async (f: TFile) => {
                     created.delete(f.path);
                 }),

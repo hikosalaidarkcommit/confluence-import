@@ -16,7 +16,7 @@ type AnyDefinition = {
     type?: string;
     heading?: string;
     items?: AnyDefinition[];
-    control?: { type: string; key: string; defaultValue?: unknown };
+    control?: { type: string; key: string; defaultValue?: unknown; options?: Record<string, string> };
     action?: () => void;
     render?: (setting: unknown) => void;
 };
@@ -49,7 +49,7 @@ describe('getSettingDefinitions (fully declarative)', () => {
         )).toBe(false);
     });
 
-    test('two groups: Connection and Diagnostics', () => {
+    test('three groups: Connection, Import, Diagnostics', () => {
         expect(defs.map(d => d.heading)).toEqual(['Connection', 'Import', 'Diagnostics']);
         expect(defs.every(d => d.type === 'group')).toBe(true);
     });
@@ -61,6 +61,7 @@ describe('getSettingDefinitions (fully declarative)', () => {
             'defaultSpace',
             'enableDebugLogging',
             'enablePageIdCache',
+            'imageLinkStyle',
             'importImages',
             'userEmail',
         ]);
@@ -113,6 +114,17 @@ describe('getSettingDefinitions (fully declarative)', () => {
         expect(plugin.saveSettingsDebounced).toHaveBeenCalled();
     });
 
+    test('image link format is a dropdown with both syntaxes and the wikilink default', () => {
+        const row = rows.find(d => d.control?.key === 'imageLinkStyle')!;
+        expect(row.name).toBe('Image link format');
+        expect(row.control!.type).toBe('dropdown');
+        expect(row.control!.defaultValue).toBe('wikilink');
+        expect(row.control!.options).toEqual({
+            wikilink: 'Wiki link ([[...]])',
+            markdown: 'Markdown (![](...))',
+        });
+    });
+
     test('toggle defaults mirror DEFAULT_SETTINGS', () => {
         const byKey = new Map(rows.filter(d => d.control).map(d => [d.control!.key, d.control!]));
         expect(byKey.get('enableDebugLogging')!.defaultValue).toBe(DEFAULT_SETTINGS.enableDebugLogging);
@@ -157,6 +169,19 @@ describe('getControlValue / setControlValue', () => {
         expect(plugin.settings.enableDebugLogging).toBe(true);
         expect(plugin.saveSettings).toHaveBeenCalledTimes(1);
         expect(plugin.saveSettingsDebounced).not.toHaveBeenCalled();
+    });
+
+    test('imageLinkStyle is read and persisted immediately for valid values only', () => {
+        const { tab, plugin } = makeTab();
+        expect(tab.getControlValue('imageLinkStyle')).toBe('wikilink');
+
+        void tab.setControlValue('imageLinkStyle', 'markdown');
+        expect(plugin.settings.imageLinkStyle).toBe('markdown');
+        expect(plugin.saveSettings).toHaveBeenCalledTimes(1);
+        expect(plugin.saveSettingsDebounced).not.toHaveBeenCalled();
+
+        void tab.setControlValue('imageLinkStyle', 'html');
+        expect(plugin.settings.imageLinkStyle).toBe('markdown');
     });
 
     test('wrong-typed values are ignored (no write, no save)', () => {

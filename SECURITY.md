@@ -80,9 +80,12 @@ with these constraints:
   create a vault file or receive further processing.
 - Attachment filenames are deterministic plugin-generated names
   (`confluence-<pageId>-<hash>.<ext>`) — no untrusted path components ever
-  reach the filesystem. Files are written through Obsidian's vault API into
-  the configured attachment folder; alt text and URLs are escaped before
-  being embedded in Markdown.
+  reach the filesystem. Files are written through Obsidian's vault API into a
+  `<note name>.assets/` folder beside the note (illegal path characters in
+  the note name are replaced; `..` segments cannot escape the note's folder).
+  The folder is created only when a file is actually written; alt text and
+  URLs are escaped before being embedded in Markdown, for both the wiki-link
+  and Markdown link formats.
 - If applying the note fails after attachments were created, those files
   (and only those) are moved to trash.
 

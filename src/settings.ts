@@ -17,6 +17,7 @@ const IMMEDIATE_SAVE_KEYS: ReadonlySet<string> = new Set([
     'enableDebugLogging',
     'enablePageIdCache',
     'importImages',
+    'imageLinkStyle',
 ]);
 
 /**
@@ -54,6 +55,7 @@ export class ConfluenceSettingsTab extends PluginSettingTab {
             case 'enableDebugLogging': return this.plugin.settings.enableDebugLogging;
             case 'enablePageIdCache': return this.plugin.settings.enablePageIdCache;
             case 'importImages': return this.plugin.settings.importImages;
+            case 'imageLinkStyle': return this.plugin.settings.imageLinkStyle;
             default: return undefined;
         }
     }
@@ -82,6 +84,11 @@ export class ConfluenceSettingsTab extends PluginSettingTab {
                 break;
             case 'importImages':
                 if (typeof value === 'boolean') this.plugin.settings.importImages = value;
+                break;
+            case 'imageLinkStyle':
+                if (value === 'wikilink' || value === 'markdown') {
+                    this.plugin.settings.imageLinkStyle = value;
+                }
                 break;
             default:
                 return;
@@ -166,9 +173,23 @@ export class ConfluenceSettingsTab extends PluginSettingTab {
                 items: [
                     {
                         name: 'Import images',
-                        desc: 'Download Confluence attachment images into your vault (default attachment location) and link them locally. When off, images stay as remote links and no image downloads occur. External (non-Confluence) images are never downloaded either way.',
+                        desc: 'Download Confluence attachment images into a "<note name>.assets" folder beside each note and link them locally. When off, images stay as remote links and no image downloads occur. External (non-Confluence) images are never downloaded either way.',
                         aliases: ['images', 'attachments', 'download'],
                         control: { type: 'toggle', key: 'importImages', defaultValue: true },
+                    },
+                    {
+                        name: 'Image link format',
+                        desc: 'How imported images are embedded in the note: Wiki link produces ![[...]] embeds; Markdown produces ![alt](...) links.',
+                        aliases: ['embed', 'wikilink', 'markdown', 'syntax', 'image format'],
+                        control: {
+                            type: 'dropdown',
+                            key: 'imageLinkStyle',
+                            defaultValue: 'wikilink',
+                            options: {
+                                wikilink: 'Wiki link ([[...]])',
+                                markdown: 'Markdown (![](...))',
+                            },
+                        },
                     },
                 ],
             },

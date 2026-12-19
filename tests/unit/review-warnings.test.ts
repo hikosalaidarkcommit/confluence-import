@@ -145,4 +145,13 @@ describe('parseStoredSettings (loadData runtime validation)', () => {
         const out = parseStoredSettings({ rogueField: 'x', baseUrl: 'https://h.example.com' });
         expect(Object.keys(out)).toEqual(Object.keys(DEFAULT_SETTINGS));
     });
+
+    test('imageLinkStyle: valid values accepted, invalid values fall back to wikilink', () => {
+        expect(DEFAULT_SETTINGS.imageLinkStyle).toBe('wikilink');
+        expect(parseStoredSettings({ imageLinkStyle: 'markdown' }).imageLinkStyle).toBe('markdown');
+        expect(parseStoredSettings({ imageLinkStyle: 'wikilink' }).imageLinkStyle).toBe('wikilink');
+        expect(parseStoredSettings({ imageLinkStyle: 'html' }).imageLinkStyle).toBe('wikilink');
+        expect(parseStoredSettings({ imageLinkStyle: 123 }).imageLinkStyle).toBe('wikilink');
+        expect(parseStoredSettings({}).imageLinkStyle).toBe('wikilink');
+    });
 });

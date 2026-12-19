@@ -88,8 +88,22 @@ notice but still import.
 ## What happens to images on the page?
 
 With **Import images** enabled (the default), images attached to the
-Confluence page are downloaded into your vault's configured default
-attachment location and embedded with local links. Safety rules:
+Confluence page are downloaded into a `<note name>.assets/` folder beside the
+note — for `folder/My Note.md`, images go to `folder/My Note.assets/`; for a
+vault-root note `My Note.md`, images go to `My Note.assets/`. The folder is
+created only when an image is actually written, so the note and its images
+can be moved together.
+
+The **Image link format** setting chooses how imported images are embedded:
+
+- **Wiki link ([[...]])** (default) — `![[folder/My Note.assets/confluence-…png]]`;
+  a declared width uses `![[path|300]]`.
+- **Markdown syntax** — `![alt]` followed by
+  `(My%20Note.assets/confluence-…png)`, a note-relative, percent-encoded
+  path.
+
+Both formats keep the hidden `<!-- confluence-import-image:… -->` marker used
+to recognise unchanged images across pulls. Safety rules:
 
 - Only images from your configured Confluence host are downloaded, using
   download URLs taken from the Confluence attachment API metadata — never
@@ -102,10 +116,10 @@ attachment location and embedded with local links. Safety rules:
 - If a download fails, your note text still updates normally — the failed
   image keeps its remote URL plus a visible warning callout showing that URL
   and the reason.
-- Re-importing the same page reuses previously imported attachment files
-  (deterministic `confluence-<pageId>-<hash>` filenames) instead of creating
-  duplicates. If applying the note fails, attachments created during that
-  attempt are moved to trash.
+- Re-importing the same page reuses the existing deterministic file at the
+  same `<note name>.assets/` path (`confluence-<pageId>-<hash>` filename)
+  instead of creating duplicates. If applying the note fails, attachments
+  created during that attempt are moved to trash; reused files are untouched.
 - Turning **Import images** off keeps all images as plain remote links with
   no downloads and no failure callouts.
 

@@ -40,14 +40,9 @@ function makeApp(overrides: Record<string, unknown> = {}) {
                 return f;
             }),
             getAbstractFileByPath: jest.fn().mockImplementation((p: string) => files.get(p) ?? null),
+            createFolder: jest.fn().mockResolvedValue(undefined),
         },
         fileManager: {
-            getAvailablePathForAttachment: jest.fn().mockImplementation(
-                async (name: string) => `attachments/${name}`
-            ),
-            generateMarkdownLink: jest.fn().mockImplementation(
-                (file: TFile) => `![[${file.path.split('/').pop()}]]`
-            ),
             trashFile: jest.fn().mockResolvedValue(undefined),
         },
         __files: files,
@@ -293,10 +288,11 @@ describe('write, reuse, rollback', () => {
 
         expect(app.vault.createBinary).toHaveBeenCalledTimes(1);
         const path = (app.vault.createBinary as jest.Mock).mock.calls[0][0] as string;
-        expect(path).toMatch(/^attachments\/confluence-12345-[0-9a-f]{12}\.png$/);
+        expect(path).toMatch(/^note\.assets\/confluence-12345-[0-9a-f]{12}\.png$/);
         expect(summary.createdPaths).toEqual([path]);
+        expect(app.vault.createFolder).toHaveBeenCalledWith('note.assets');
         // Local embed with width via wiki-embed size syntax and identity marker
-        expect(summary.outcomes[0].replacement).toMatch(/^!\[\[confluence-12345-[0-9a-f]{12}\.png\|300\]\] <!-- confluence-import-image:[0-9a-f]{16} -->$/);
+        expect(summary.outcomes[0].replacement).toMatch(/^!\[\[note\.assets\/confluence-12345-[0-9a-f]{12}\.png\|300\]\] <!-- confluence-import-image:[0-9a-f]{16} -->$/);
     });
 
     test('repeat pull reuses existing deterministic file (no second write, no trash)', async () => {
@@ -304,17 +300,12 @@ describe('write, reuse, rollback', () => {
         const hash = deterministicHash(identity).slice(0, 12);
         const markerHash = deterministicHash(identity).slice(0, 16);
         const name = `confluence-12345-${hash}.png`;
-        const path = `attachments/${name}`;
+        const path = `note.assets/${name}`;
 
-        const files: Record<string, TFile> = {};
-        files[path] = new TFile(path);
-
-        const app = makeApp(files);
-        // Simulate Obsidian detecting an existing file and suggesting a suffixed path
-        (app.fileManager.getAvailablePathForAttachment as jest.Mock).mockResolvedValue(`attachments/${name} 1.png`);
-        // Manually seed the files map in the mock vault
+        const app = makeApp();
+        // Existing deterministic file already sits at the note-adjacent target path
+        (app as any).__files.set(path, new TFile(path));
         (app as any).vault.createBinary.mockImplementationOnce(() => { throw new Error('Should not write'); });
-        (app as any).__files.set(path, files[path]);
 
         const client = makeClient({
             getAttachmentDownloadLinks: jest.fn().mockResolvedValue(
@@ -337,14 +328,11 @@ describe('write, reuse, rollback', () => {
     test('repeat pull reuses existing deterministic file (no second write, no trash)', async () => {
         const client = makeClient();
         const app = makeApp();
-        // Simulate existing plugin-owned file: available path gets " 1" suffix
+        // Existing deterministic plugin-owned file at the target path
         const existing = new TFile();
-        existing.path = 'attachments/confluence-12345-0000000000ab.png';
-        (app.fileManager.getAvailablePathForAttachment as jest.Mock).mockImplementation(
-            async (name: string) => `attachments/${name.replace('.png', ' 1.png')}`
-        );
+        existing.path = 'note.assets/confluence-12345-0000000000ab.png';
         (app.vault.getAbstractFileByPath as jest.Mock).mockImplementation((p: string) =>
-            p.startsWith('attachments/confluence-12345-') && !p.includes(' 1') ? existing : null
+            p.startsWith('note.assets/confluence-12345-') ? existing : null
         );
         const importer = new ImageImporter(app as never, client, mockLogger);
 
@@ -356,6 +344,7 @@ describe('write, reuse, rollback', () => {
         expect(summary.reused).toBe(1);
         expect(app.vault.createBinary).not.toHaveBeenCalled();
         expect(summary.createdPaths).toEqual([]);
+        expect(app.vault.createFolder).not.toHaveBeenCalled();
     });
 
     test('rollback trashes only files created in this attempt', async () => {

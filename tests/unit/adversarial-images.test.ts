@@ -28,14 +28,9 @@ function makeApp() {
                 return f;
             }),
             getAbstractFileByPath: jest.fn().mockImplementation((p: string) => files.get(p) ?? null),
+            createFolder: jest.fn().mockResolvedValue(undefined),
         },
         fileManager: {
-            getAvailablePathForAttachment: jest.fn().mockImplementation(
-                async (name: string) => `attachments/${name}`
-            ),
-            generateMarkdownLink: jest.fn().mockImplementation(
-                (file: TFile) => `![[${file.path.split('/').pop()}]]`
-            ),
         },
         __files: files,
     };
@@ -163,11 +158,10 @@ describe('Adversarial Image Import', () => {
             const importer = new ImageImporter(app as any, client, mockLogger);
 
             const unrelated = new TFile();
-            unrelated.path = 'attachments/manual-upload.png';
+            unrelated.path = 'note.assets/manual-upload.png';
 
-            (app.fileManager.getAvailablePathForAttachment as jest.Mock).mockResolvedValue('attachments/manual-upload.png');
             (app.vault.getAbstractFileByPath as jest.Mock).mockImplementation((p: string) =>
-                p === 'attachments/manual-upload.png' ? unrelated : null
+                p === 'note.assets/manual-upload.png' ? unrelated : null
             );
 
             const summary = await importer.downloadAll('1', [
@@ -176,6 +170,8 @@ describe('Adversarial Image Import', () => {
 
             expect(summary.reused).toBe(0);
             expect(summary.outcomes[0].status).toBe('imported');
+            expect(summary.outcomes[0].createdPath).toBeUndefined();
+            expect((app as any).__files.has('note.assets/manual-upload.png')).toBe(false);
         });
     });
 });
