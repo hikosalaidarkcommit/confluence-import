@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.21] - 2026-12-19
+### Fixed
+- **Image download on Confluence Server**: the attachment listing request now sends `expand=version`, so self-hosted Confluence instances that omit the top-level `version` object from `/child/attachment` results still report `version.number` and images download normally instead of failing as `metadata-missing`.
+- **Version fallback from server metadata**: when a listing entry still lacks `version.number`, the version is read from the positive integer `version` query parameter of the server-provided `_links.download` URL. Download URLs are never constructed or guessed, and entries with a missing or malformed version are still rejected.
+
 ## [1.0.20] - 2026-07-24
 ### Fixed
 - Community review cleanups in the table converter: detached-DOM fragment creation now uses Obsidian's `createFragment()` helper (adopted into the working document) instead of `document.createDocumentFragment()`, and two unnecessary type assertions were removed by relying on inferred DOM types. No behavior change.

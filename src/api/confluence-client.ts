@@ -13,6 +13,23 @@ function isValidVersionNumber(v: unknown): v is number {
 }
 
 /**
+ * Confluence Server can omit the top-level `version` object from an
+ * attachment listing, while the server-provided `_links.download` still
+ * carries `?version=N`. Read ONLY that server-provided query value; the
+ * download URL itself is never constructed or guessed.
+ */
+function versionFromDownloadLink(download: string, baseUrl: string): number | undefined {
+  try {
+    const raw = new URL(download, baseUrl).searchParams.get('version');
+    if (raw === null || !/^\d+$/.test(raw)) return undefined;
+    const parsed = Number(raw);
+    return isValidVersionNumber(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Encode a string to Base64 in a Unicode-safe way.
  * `btoa` only handles Latin-1 (code points 0–255). When the email or API
  * token contains multi-byte characters (e.g. Chinese, emoji) it throws
@@ -199,7 +216,7 @@ export class ConfluenceApiClient {
     const MAX_PAGES = 10; // Safety cap: 10 pages × 100 = 1000 attachments max
 
     while (hasMore && pagesFetched < MAX_PAGES && links.size < needed.size) {
-      const url = `${this.baseUrl}/rest/api/content/${encodeURIComponent(pageId)}/child/attachment?limit=${limit}&start=${start}`;
+      const url = `${this.baseUrl}/rest/api/content/${encodeURIComponent(pageId)}/child/attachment?limit=${limit}&start=${start}&expand=version`;
       const response = await this.request(url, { method: 'GET' });
       pagesFetched++;
 
@@ -218,7 +235,12 @@ export class ConfluenceApiClient {
         const linksObj = e._links as Record<string, unknown> | undefined;
         const title = e.title;
         const download = linksObj?.download;
-        const version = (e.version as Record<string, unknown> | undefined)?.number;
+        const declaredVersion = (e.version as Record<string, unknown> | undefined)?.number;
+        const version = isValidVersionNumber(declaredVersion)
+          ? declaredVersion
+          : (typeof download === 'string'
+            ? versionFromDownloadLink(download, this.baseUrl)
+            : undefined);
 
         if (
           typeof title === 'string' && title.length > 0 &&

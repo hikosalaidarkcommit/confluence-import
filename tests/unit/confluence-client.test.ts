@@ -374,6 +374,80 @@ describe('ConfluenceApiClient', () => {
             expect(requestUrl).toHaveBeenCalledTimes(1);
             expect(links.size).toBeGreaterThanOrEqual(50);
         });
+
+        test('requests expand=version so Server attachments report version.number', async () => {
+            const client = makeClient();
+            const needed = new Set(['a.png']);
+
+            requestUrl.mockResolvedValueOnce({
+                status: 200,
+                json: {
+                    results: [
+                        { title: 'a.png', version: { number: 1 }, _links: { download: '/dl/a' } },
+                    ],
+                    _links: {}
+                },
+                text: ''
+            });
+
+            await client.getAttachmentDownloadLinks('123', needed);
+            const url = (requestUrl.mock.calls[0][0] as { url: string }).url;
+            expect(url).toContain('/rest/api/content/123/child/attachment');
+            expect(url).toContain('expand=version');
+            expect(url).toContain('start=0');
+        });
+
+        test('Confluence Server entry without version falls back to _links.download version param', async () => {
+            const client = makeClient();
+            const files = ['one.png', 'two.png', 'three.png', 'four.png', 'five.png'];
+            const needed = new Set(files);
+
+            requestUrl.mockResolvedValueOnce({
+                status: 200,
+                json: {
+                    results: files.map((title) => ({
+                        title,
+                        type: 'attachment',
+                        metadata: { mediaType: 'image/png' },
+                        _links: {
+                            download: `/download/attachments/330793432/${title}?version=1&modificationDate=1700000000000&api=v2`,
+                        },
+                    })),
+                    _links: { next: '/next' }
+                },
+                text: ''
+            });
+
+            const links = await client.getAttachmentDownloadLinks('123', needed);
+            expect(links.size).toBe(5);
+            expect(links.get('one.png')).toEqual({
+                download: '/download/attachments/330793432/one.png?version=1&modificationDate=1700000000000&api=v2',
+                version: 1,
+            });
+            expect(requestUrl).toHaveBeenCalledTimes(1);
+        });
+
+        test('entry with no version and no usable download version param is ignored', async () => {
+            const client = makeClient();
+            const needed = new Set(['no-version.png', 'bad.png', 'zero.png', 'neg.png']);
+
+            requestUrl.mockResolvedValueOnce({
+                status: 200,
+                json: {
+                    results: [
+                        { title: 'no-version.png', _links: { download: '/dl/no-version' } },
+                        { title: 'bad.png', _links: { download: '/dl/bad?version=abc' } },
+                        { title: 'zero.png', _links: { download: '/dl/zero?version=0' } },
+                        { title: 'neg.png', _links: { download: '/dl/neg?version=-1' } },
+                    ],
+                    _links: {}
+                },
+                text: ''
+            });
+
+            const links = await client.getAttachmentDownloadLinks('123', needed);
+            expect(links.size).toBe(0);
+        });
     });
 
     // ─────────────────────────────────────────────────────────────────────────
