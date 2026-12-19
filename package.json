@@ -1,6 +1,6 @@
 {
   "name": "confluence-import",
-  "version": "1.0.23",
+  "version": "1.0.24",
   "description": "Import Confluence pages as local notes (one-way pull) with a read-only diff preview before anything is written.",
   "main": "main.js",
   "scripts": {
@@ -11,7 +11,11 @@
     "package": "node scripts/package-release.mjs",
     "verify:release": "node scripts/verify-release.mjs",
     "sbom": "node scripts/generate-sbom.mjs",
-    "version": "node version-bump.mjs && git add manifest.json versions.json"
+    "version": "node version-bump.mjs && git add manifest.json versions.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "review:gate": "eslint . --max-warnings=0",
+    "verify": "npm run review:gate && npm run package && npm run sbom"
   },
   "keywords": [
     "obsidian-plugin",
@@ -34,15 +38,16 @@
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "@types/node": "^16.11.6",
-    "@typescript-eslint/eslint-plugin": "5.29.0",
-    "@typescript-eslint/parser": "5.29.0",
     "esbuild": "0.28.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "^0.6.0",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.4.1",
     "obsidian": "^1.13.1",
     "ts-jest": "^29.4.6",
     "tslib": "2.4.0",
-    "typescript": "4.7.4"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
   },
   "dependencies": {
     "@types/diff": "^7.0.2",
@@ -52,6 +57,14 @@
   },
   "homepage": "https://github.com/hikosalaidarkcommit/confluence-import",
   "overrides": {
-    "brace-expansion": "^5.0.9"
+    "minimatch@3": {
+      "brace-expansion": "^1.1.22"
+    },
+    "minimatch@9": {
+      "brace-expansion": "^2.1.8"
+    }
+  },
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
   }
 }

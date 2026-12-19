@@ -94,7 +94,7 @@ export class ConfluenceSyncService {
 
             // Step 2: Parse URL
             const parser = new ConfluenceUrlParser();
-            const parsed = parser.parse(metadata.confluenceUrl!);
+            const parsed = parser.parse(metadata.confluenceUrl);
             this.logger.info('Parsed URL', parsed);
 
             // SECURITY: the URL comes from note frontmatter. Never send
@@ -166,7 +166,7 @@ export class ConfluenceSyncService {
                     // Extract needed filenames from remote storage to fetch only relevant metadata pages.
                     const dummyImageRefs = diffEngine.extractImageRefs(remotePage.body.storage.value);
                     const neededFilenames = new Set(
-                        dummyImageRefs.filter(ref => ref.kind === 'attachment' && ref.filename).map(ref => ref.filename!)
+                        dummyImageRefs.filter(ref => ref.kind === 'attachment' && ref.filename).map(ref => ref.filename)
                     );
 
                     attachmentLinks = await apiClient.getAttachmentDownloadLinks(pageInfo.pageId, neededFilenames);
@@ -687,7 +687,7 @@ export class ConfluenceSyncService {
                 new Notice(`❌ Confluence error: ${error.message}`, 8000);
             }
         } else {
-            const message = error instanceof Error ? error.message : String(error);
+            const message = error instanceof Error ? error.message : 'unknown error';
             new Notice(`❌ Error: ${message}`, 8000);
         }
 

@@ -328,7 +328,7 @@ export class ConfluenceApiClient {
       await this.request(url, { method: 'GET' });
       return true;
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : String(e);
+      const message = e instanceof Error ? e.message : 'unknown error';
       console.error('Connection test failed', message);
       return false;
     }

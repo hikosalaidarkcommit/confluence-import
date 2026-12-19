@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.24] - 2026-12-20
+### Added
+- **Reusable verification harness**: `eslint.config.mjs` (official `eslint-plugin-obsidianmd@0.6.0` recommended config), `npm run lint` / `lint:fix` / `review:gate` (`eslint . --max-warnings=0`) and a single `npm run verify` gate (lint → package → SBOM). CI and the release workflow now run `npm run verify`, so a release cannot skip lint.
+- `AGENTS.md` working rules and `docs/VERIFICATION.md` (command matrix, CI/release gates, post-release Community Review check, rule-drift response).
+### Fixed
+- Review warnings resolved in source (no suppressions): `no-control-regex` in `sanitizePathSegment` (character-code predicate replaces the control-range regex; identical illegal-path-character behavior), `no-useless-escape` in the Markdown alt-text sanitiser, `no-base-to-string` on error values, unnecessary type assertions removed, and the plugin-folder fallback now uses `Vault#configDir`.
+### Changed
+- Dev toolchain: ESLint 9.39, `eslint-plugin-obsidianmd` 0.6.0, `typescript-eslint` 8.76, TypeScript 5.9.3 (replaces `@typescript-eslint/*` 5.29). `brace-expansion` overrides are now scoped per `minimatch` major so ESLint's CommonJS matcher gets the 1.x line.
+
 ## [1.0.23] - 2026-12-19
 ### Added
 - **Store images in assets folder** setting (default off). Off: imported images are saved directly in the same folder as the note (`folder/Note.md` → `folder/confluence-<pageId>-<hash>.png`; root note → vault root). On: images go into a `<note name>.assets/` folder beside the note, created only when an image is actually written. Works with both **Image link format** styles; reuse, rollback, limits, and external-image policy are unchanged.

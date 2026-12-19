@@ -528,7 +528,7 @@ export class DiffEngine {
         doc.querySelectorAll('*').forEach(el => {
             Array.from(el.attributes).forEach(attr => {
                 if (attr.name.includes(':')) {
-                    const cleanName = attr.name.split(':').pop()!;
+                    const cleanName = attr.name.split(':').pop() ?? attr.name;
                     if (!el.hasAttribute(cleanName)) el.setAttribute(cleanName, attr.value);
                     el.removeAttribute(attr.name);
                 }

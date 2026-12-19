@@ -144,8 +144,33 @@ export function buildAttachmentFilename(pageId: string, sourceIdentity: string, 
     return `confluence-${safePageId}-${deterministicHash(sourceIdentity).slice(0, 12)}.${extension}`;
 }
 
-/** Characters that are illegal in vault path segments on any platform. */
-const ILLEGAL_PATH_CHARS = /[<>:"/\\|?*\u0000-\u001f\u007f]/g;
+/** Code points that are illegal in a vault path segment on any platform. */
+function isIllegalPathChar(code: number): boolean {
+    if (code < 0x20 || code === 0x7f) return true; // C0 controls and DEL
+    switch (code) {
+        case 0x22: // "
+        case 0x2a: // *
+        case 0x2f: // /
+        case 0x3a: // :
+        case 0x3c: // <
+        case 0x3e: // >
+        case 0x3f: // ?
+        case 0x5c: // backslash
+        case 0x7c: // |
+            return true;
+        default:
+            return false;
+    }
+}
+
+/** Replace illegal path characters without relying on control-character regex ranges. */
+export function sanitizePathSegment(value: string): string {
+    let out = '';
+    for (let i = 0; i < value.length; i++) {
+        out += isIllegalPathChar(value.charCodeAt(i)) ? '_' : value[i];
+    }
+    return out;
+}
 
 /**
  * Folder that holds a note's imported images: `<note folder>/<note basename>.assets`.
@@ -173,7 +198,7 @@ export function getNoteImageFolderPath(notePath: string, useImageAssetFolder = f
     const dir = rawDir.split('/').filter(seg => seg.length > 0 && seg !== '.' && seg !== '..').join('/');
     if (!useImageAssetFolder) return dir;
     let base = slash >= 0 ? cleaned.slice(slash + 1) : cleaned;
-    base = base.replace(/\.md$/i, '').replace(ILLEGAL_PATH_CHARS, '_').replace(/[. ]+$/g, '');
+    base = sanitizePathSegment(base.replace(/\.md$/i, '')).replace(/[. ]+$/g, '');
     if (!base || base === '.' || base === '..') base = 'note';
     const folder = `${base}.assets`;
     return dir ? `${dir}/${folder}` : folder;
@@ -339,7 +364,7 @@ export class ImageImporter {
             if (attachmentLinks === null) {
                 try {
                     const neededFilenames = new Set(
-                        refs.filter(r => r.kind === 'attachment' && r.filename).map(r => r.filename!)
+                        refs.filter(r => r.kind === 'attachment' && r.filename).map(r => r.filename)
                     );
                     attachmentLinks = await this.apiClient.getAttachmentDownloadLinks(pageId, neededFilenames);
                 } catch (e) {
@@ -476,7 +501,7 @@ export class ImageImporter {
             // Note-relative destination so the note and its assets folder can
             // move together. Markdown image syntax has no standard width form.
             const relative = encodePathForMarkdownLink(getNoteRelativePath(notePath, file.path));
-            const alt = (ref.alt || 'image').replace(/[\[\]\r\n]/g, ' ').trim() || 'image';
+            const alt = (ref.alt || 'image').replace(/[[\]\r\n]/g, ' ').trim() || 'image';
             embed = `![${alt}](${relative})`;
         } else {
             // Obsidian wiki-embed size syntax: ![[file.png|300]]

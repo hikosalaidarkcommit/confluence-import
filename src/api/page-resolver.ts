@@ -27,8 +27,8 @@ export class ConfluencePageResolver {
         // Case 2: Need to resolve from display URL
         if (parsedUrl.urlType === 'display') {
             const response = await this.apiClient.searchContent({
-                spaceKey: parsedUrl.spaceKey!,
-                title: parsedUrl.pageTitle!,
+                spaceKey: parsedUrl.spaceKey,
+                title: parsedUrl.pageTitle,
                 expand: 'version,space'
             });
 

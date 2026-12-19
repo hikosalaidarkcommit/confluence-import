@@ -30,9 +30,10 @@ export default class ConfluenceSyncPlugin extends Plugin implements ConfluenceSy
         await this.loadSettings();
 
         // Initialize Logger using the DataAdapter API.
-        // manifest.dir is a documented optional field; fall back to a
-        // predictable path when the host doesn't populate it.
-        const pluginDir = this.manifest.dir ?? `.obsidian/plugins/${this.manifest.id}`;
+        // manifest.dir is a documented optional field; fall back to the
+        // vault's actual config directory (users can rename it).
+        const configDir = this.app.vault.configDir;
+        const pluginDir = this.manifest.dir ?? `${configDir}/plugins/${this.manifest.id}`;
         
         this.logger = new PluginLogger(this.settings, this.app.vault.adapter, pluginDir);
         this.logger.info('Plugin loading');

@@ -113,8 +113,16 @@ export function sanitizeLogData(data: unknown, depth = 0, seen?: WeakSet<object>
         return out;
     }
 
-    // Exhaustive fallback — every remaining primitive stringifies safely.
-    return String(data);
+    // Exhaustive fallback — primitives stringify directly; objects are
+    // summarised without ever calling Object#toString on them.
+    if (typeof data === 'string') return data;
+    if (typeof data === 'number' || typeof data === 'boolean' || typeof data === 'bigint') {
+        return String(data);
+    }
+    if (data === null) return 'null';
+    if (data === undefined) return 'undefined';
+    if (typeof data === 'symbol') return data.toString();
+    return '[unserializable value]';
 }
 
 /**

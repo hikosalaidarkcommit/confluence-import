@@ -40,7 +40,13 @@
 ```bash
 npm test              # full Jest suite (unit + integration)
 npm run test:memory   # standalone large-page memory check (cold child process)
+npm run review:gate   # official Obsidian ESLint rules (zero warnings)
+npm run verify        # single mandatory gate: lint + package + SBOM
 ```
+
+Run `npm run verify` before every commit. See
+[VERIFICATION.md](VERIFICATION.md) for the harness details and
+[../AGENTS.md](../AGENTS.md) for working rules (no lint suppressions).
 
 For manual testing in Obsidian:
 1. Enable the plugin in a test Vault.

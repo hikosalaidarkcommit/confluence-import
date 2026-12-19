@@ -14,6 +14,7 @@ in the current plugin — read it as archive material only.
 | [CONFLICT_RESOLUTION_GUIDE.md](CONFLICT_RESOLUTION_GUIDE.md) | The read-only diff preview and Pull & Replace / Cancel (Keep Local) |
 | [COMPARISON.md](COMPARISON.md) | Objective comparison of Confluence→Markdown workflow categories |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Development setup, testing, packaging |
+| [VERIFICATION.md](VERIFICATION.md) | Verification harness: single gate, command matrix, CI/release gates, rule-drift response |
 | [GEO_EVALUATION.md](GEO_EVALUATION.md) | Factual-citation evaluation prompts and scorecard for docs maintainers |
 | [../SECURITY.md](../SECURITY.md) | Security policy, private vulnerability reporting, threat model |
 | [../CHANGELOG.md](../CHANGELOG.md) | Full version history |

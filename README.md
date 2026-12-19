@@ -94,7 +94,7 @@ the wrong tool — it has no write capability (see
 4. Click Install and then Enable
 
 ### Manual Installation
-1. Get the release archive `confluence-import-1.0.23.zip` (or the three
+1. Get the release archive `confluence-import-1.0.24.zip` (or the three
    files `main.js`, `manifest.json`, `styles.css`).
 2. Create a folder `confluence-import` in your vault's `.obsidian/plugins/` directory.
 3. Extract/put the three files flat in that folder.
@@ -264,8 +264,10 @@ npm run dev        # development build (watch mode)
 npm run build      # typecheck + production build
 npm test           # full unit/integration test suite (Jest)
 npm run test:memory   # standalone large-page memory verification (child process)
+npm run review:gate   # official Obsidian ESLint rules, zero warnings required
 npm run package    # local release package: test + build + staged zip under release/
 npm run verify:release   # verify the packaged zip (whitelist, hashes, manifest)
+npm run verify     # single mandatory gate: review:gate + package + sbom
 ```
 
 `npm run package` produces `release/confluence-import-<version>.zip`

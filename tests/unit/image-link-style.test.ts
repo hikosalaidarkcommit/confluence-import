@@ -10,6 +10,7 @@ import {
     getNoteAssetFolderPath,
     getNoteImageFolderPath,
     getNoteRelativePath,
+    sanitizePathSegment,
     buildImageMarker,
 } from '../../src/services/image-importer';
 import { buildImageToken } from '../../src/diff/diff-engine';
@@ -103,6 +104,30 @@ describe('getNoteAssetFolderPath', () => {
 
     test('Windows-style separators are normalized', () => {
         expect(getNoteAssetFolderPath('folder\\Note.md')).toBe('folder/Note.assets');
+    });
+});
+
+describe('sanitizePathSegment (character-code sanitizer)', () => {
+    test('replaces every platform-illegal character with an underscore', () => {
+        expect(sanitizePathSegment('a<b>c:d"e/f\\g|h?i*j')).toBe('a_b_c_d_e_f_g_h_i_j');
+    });
+
+    test('replaces C0 control characters and DEL', () => {
+        const input = 'a\u0000b\u0007c\u001fd\u007fe';
+        expect(sanitizePathSegment(input)).toBe('a_b_c_d_e');
+        expect(sanitizePathSegment('\u0009')).toBe('_');
+        expect(sanitizePathSegment('\u000a')).toBe('_');
+    });
+
+    test('keeps Unicode, spaces, and ordinary punctuation intact', () => {
+        expect(sanitizePathSegment('會議 記錄 2026 (v2).md')).toBe('會議 記錄 2026 (v2).md');
+        expect(sanitizePathSegment('note+name~1&2.md')).toBe('note+name~1&2.md');
+        expect(sanitizePathSegment('')).toBe('');
+    });
+
+    test('does not treat printable characters near the control range as illegal', () => {
+        // 0x20 (space) and 0x7e (~) bound the C0/DEL ranges and must survive.
+        expect(sanitizePathSegment(' ~!')).toBe(' ~!');
     });
 });
 
