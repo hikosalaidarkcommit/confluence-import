@@ -12,6 +12,8 @@ export interface ConfluenceSettings {
     importImages: boolean;
     /** Embed syntax for imported images: `![[...]]` or `![alt](...)`. */
     imageLinkStyle: ImageLinkStyle;
+    /** When true, save images in `<note basename>.assets/`; when false (default), save them directly beside the note. */
+    useImageAssetFolder: boolean;
 }
 
 export const DEFAULT_SETTINGS: ConfluenceSettings = {
@@ -22,7 +24,8 @@ export const DEFAULT_SETTINGS: ConfluenceSettings = {
     enableDebugLogging: false,
     enablePageIdCache: true,
     importImages: true,
-    imageLinkStyle: 'wikilink'
+    imageLinkStyle: 'wikilink',
+    useImageAssetFolder: false
 };
 
 /**
@@ -49,6 +52,8 @@ export function parseStoredSettings(raw: unknown): ConfluenceSettings {
     if (source.imageLinkStyle === 'wikilink' || source.imageLinkStyle === 'markdown') {
         settings.imageLinkStyle = source.imageLinkStyle;
     }
+    // Only an explicit boolean true enables the assets folder.
+    settings.useImageAssetFolder = source.useImageAssetFolder === true;
 
     return settings;
 }

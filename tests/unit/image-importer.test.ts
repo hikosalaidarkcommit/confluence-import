@@ -288,11 +288,11 @@ describe('write, reuse, rollback', () => {
 
         expect(app.vault.createBinary).toHaveBeenCalledTimes(1);
         const path = (app.vault.createBinary as jest.Mock).mock.calls[0][0] as string;
-        expect(path).toMatch(/^note\.assets\/confluence-12345-[0-9a-f]{12}\.png$/);
+        expect(path).toMatch(/^confluence-12345-[0-9a-f]{12}\.png$/);
         expect(summary.createdPaths).toEqual([path]);
-        expect(app.vault.createFolder).toHaveBeenCalledWith('note.assets');
+        expect(app.vault.createFolder).not.toHaveBeenCalled();
         // Local embed with width via wiki-embed size syntax and identity marker
-        expect(summary.outcomes[0].replacement).toMatch(/^!\[\[note\.assets\/confluence-12345-[0-9a-f]{12}\.png\|300\]\] <!-- confluence-import-image:[0-9a-f]{16} -->$/);
+        expect(summary.outcomes[0].replacement).toMatch(/^!\[\[confluence-12345-[0-9a-f]{12}\.png\|300\]\] <!-- confluence-import-image:[0-9a-f]{16} -->$/);
     });
 
     test('repeat pull reuses existing deterministic file (no second write, no trash)', async () => {
@@ -300,7 +300,7 @@ describe('write, reuse, rollback', () => {
         const hash = deterministicHash(identity).slice(0, 12);
         const markerHash = deterministicHash(identity).slice(0, 16);
         const name = `confluence-12345-${hash}.png`;
-        const path = `note.assets/${name}`;
+        const path = name;
 
         const app = makeApp();
         // Existing deterministic file already sits at the note-adjacent target path
@@ -330,9 +330,9 @@ describe('write, reuse, rollback', () => {
         const app = makeApp();
         // Existing deterministic plugin-owned file at the target path
         const existing = new TFile();
-        existing.path = 'note.assets/confluence-12345-0000000000ab.png';
+        existing.path = 'confluence-12345-0000000000ab.png';
         (app.vault.getAbstractFileByPath as jest.Mock).mockImplementation((p: string) =>
-            p.startsWith('note.assets/confluence-12345-') ? existing : null
+            p.startsWith('confluence-12345-') ? existing : null
         );
         const importer = new ImageImporter(app as never, client, mockLogger);
 

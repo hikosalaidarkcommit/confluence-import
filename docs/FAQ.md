@@ -88,11 +88,13 @@ notice but still import.
 ## What happens to images on the page?
 
 With **Import images** enabled (the default), images attached to the
-Confluence page are downloaded into a `<note name>.assets/` folder beside the
-note — for `folder/My Note.md`, images go to `folder/My Note.assets/`; for a
-vault-root note `My Note.md`, images go to `My Note.assets/`. The folder is
-created only when an image is actually written, so the note and its images
-can be moved together.
+Confluence page are downloaded into the same folder as the note (beside it,
+same layer) — for `folder/My Note.md`, images go directly into `folder/`.
+Enable **Store images in assets folder** to put them in a
+`<note name>.assets/` folder instead — for `folder/My Note.md`,
+`folder/My Note.assets/`; for a vault-root note `My Note.md`,
+`My Note.assets/`. That folder is created only when an image is actually
+written, so the note and its images can be moved together.
 
 The **Image link format** setting chooses how imported images are embedded:
 
@@ -117,7 +119,7 @@ to recognise unchanged images across pulls. Safety rules:
   image keeps its remote URL plus a visible warning callout showing that URL
   and the reason.
 - Re-importing the same page reuses the existing deterministic file at the
-  same `<note name>.assets/` path (`confluence-<pageId>-<hash>` filename)
+  same target path (`confluence-<pageId>-<hash>` filename)
   instead of creating duplicates. If applying the note fails, attachments
   created during that attempt are moved to trash; reused files are untouched.
 - Turning **Import images** off keeps all images as plain remote links with

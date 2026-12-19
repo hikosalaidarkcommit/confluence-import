@@ -162,7 +162,7 @@ describe('sync image flow', () => {
         const vault = (app as never as { vault: { modify: jest.Mock; createBinary: jest.Mock } }).vault;
         expect(vault.createBinary).toHaveBeenCalledTimes(1);
         const written: string = vault.modify.mock.calls[0][1];
-        expect(written).toContain('![[note.assets/confluence-12345-');
+        expect(written).toContain('![[confluence-12345-');
         expect(written).not.toContain('attachments/confluence-');
         expect(written).not.toContain('%%CFIMG');
         expect(written).toContain('intro');

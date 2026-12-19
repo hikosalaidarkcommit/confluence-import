@@ -155,12 +155,23 @@ const ILLEGAL_PATH_CHARS = /[<>:"/\\|?*\u0000-\u001f\u007f]/g;
  * result can never traverse outside the note's folder.
  */
 export function getNoteAssetFolderPath(notePath: string): string {
+    return getNoteImageFolderPath(notePath, true);
+}
+
+/**
+ * Folder where a note's imported images are written.
+ * - `useImageAssetFolder = false` (default): the note's own folder (images sit
+ *   directly beside the note); `''` means the vault root.
+ * - `useImageAssetFolder = true`: `<note folder>/<note basename>.assets`.
+ */
+export function getNoteImageFolderPath(notePath: string, useImageAssetFolder = false): string {
     const cleaned = (notePath || '').replace(/\\/g, '/').replace(/^\/+/, '');
     const slash = cleaned.lastIndexOf('/');
     const rawDir = slash >= 0 ? cleaned.slice(0, slash) : '';
     // Drop empty and traversal segments so the folder can never escape the
     // note's own folder.
     const dir = rawDir.split('/').filter(seg => seg.length > 0 && seg !== '.' && seg !== '..').join('/');
+    if (!useImageAssetFolder) return dir;
     let base = slash >= 0 ? cleaned.slice(slash + 1) : cleaned;
     base = base.replace(/\.md$/i, '').replace(ILLEGAL_PATH_CHARS, '_').replace(/[. ]+$/g, '');
     if (!base || base === '.' || base === '..') base = 'note';
@@ -224,15 +235,18 @@ export class ImageImporter {
     private readonly downloadTimeoutMs: number;
     /** Embed syntax for imported images: wiki (`![[...]]`) or Markdown (`![alt](...)`). */
     private readonly imageLinkStyle: ImageLinkStyle;
+    /** Save images into `<note basename>.assets/` (true) or directly beside the note (false). */
+    private readonly useImageAssetFolder: boolean;
 
     constructor(
         private app: App,
         private apiClient: ConfluenceApiClient,
         private logger: PluginLogger,
-        options?: { downloadTimeoutMs?: number; imageLinkStyle?: ImageLinkStyle }
+        options?: { downloadTimeoutMs?: number; imageLinkStyle?: ImageLinkStyle; useImageAssetFolder?: boolean }
     ) {
         this.downloadTimeoutMs = options?.downloadTimeoutMs ?? IMAGE_DOWNLOAD_TIMEOUT_MS;
         this.imageLinkStyle = options?.imageLinkStyle ?? 'wikilink';
+        this.useImageAssetFolder = options?.useImageAssetFolder ?? false;
     }
 
     /**
@@ -548,7 +562,8 @@ export class ImageImporter {
         }
 
         const filename = buildAttachmentFilename(pageId, identity, extension);
-        const targetPath = `${getNoteAssetFolderPath(notePath)}/${filename}`;
+        const folder = getNoteImageFolderPath(notePath, this.useImageAssetFolder);
+        const targetPath = folder ? `${folder}/${filename}` : filename;
 
         // Reuse: the deterministic plugin-owned name embeds the content-source
         // hash and the `confluence-` prefix, so an existing file at the exact

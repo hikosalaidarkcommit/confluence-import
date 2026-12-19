@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.23] - 2026-12-19
+### Added
+- **Store images in assets folder** setting (default off). Off: imported images are saved directly in the same folder as the note (`folder/Note.md` → `folder/confluence-<pageId>-<hash>.png`; root note → vault root). On: images go into a `<note name>.assets/` folder beside the note, created only when an image is actually written. Works with both **Image link format** styles; reuse, rollback, limits, and external-image policy are unchanged.
+### Changed
+- Default image placement is now directly beside the note (the per-note `.assets` folder from 1.0.22 is opt-in via the new toggle).
+
 ## [1.0.22] - 2026-12-19
 ### Added
 - **Image link format setting**: choose how imported images are embedded — `Wiki link ([[...]])` (`![[...]]`, default, supports `|width`) or `Markdown syntax` (`![alt](path)` with a note-relative percent-encoded path). Both formats keep the hidden `<!-- confluence-import-image:… -->` marker used for pull identity, and invalid stored values fall back to `wikilink`.

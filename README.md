@@ -47,9 +47,10 @@ the wrong tool — it has no write capability (see
 - **Empty-page protection**: If the Confluence page converts to an empty
   body, the pull is aborted instead of blanking your note.
 - **Image import** (optional, on by default): Confluence attachment images
-  are downloaded into a `<note name>.assets/` folder beside the note (for
-  `folder/My Note.md`, images go to `folder/My Note.assets/`) so the note and
-  its images move together. The **Image link format** setting controls how
+  are saved directly in the same folder as the note (beside it, same layer),
+  or — when **Store images in assets folder** is enabled — into a
+  `<note name>.assets/` folder beside the note (for `folder/My Note.md`,
+  `folder/My Note.assets/`). The **Image link format** setting controls how
   they are embedded: `Wiki link ([[...]])` produces `![[...]]` embeds
   (default, supports `|width`), and `Markdown syntax` produces image links
   written as `![alt]` followed by the note-relative path in parentheses.
@@ -93,7 +94,7 @@ the wrong tool — it has no write capability (see
 4. Click Install and then Enable
 
 ### Manual Installation
-1. Get the release archive `confluence-import-1.0.22.zip` (or the three
+1. Get the release archive `confluence-import-1.0.23.zip` (or the three
    files `main.js`, `manifest.json`, `styles.css`).
 2. Create a folder `confluence-import` in your vault's `.obsidian/plugins/` directory.
 3. Extract/put the three files flat in that folder.

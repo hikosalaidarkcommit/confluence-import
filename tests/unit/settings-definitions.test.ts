@@ -13,6 +13,7 @@ import { DEFAULT_SETTINGS } from '../../src/models';
 type AnyDefinition = {
     name?: string;
     desc?: string;
+    aliases?: string[];
     type?: string;
     heading?: string;
     items?: AnyDefinition[];
@@ -63,6 +64,7 @@ describe('getSettingDefinitions (fully declarative)', () => {
             'enablePageIdCache',
             'imageLinkStyle',
             'importImages',
+            'useImageAssetFolder',
             'userEmail',
         ]);
     });
@@ -114,6 +116,16 @@ describe('getSettingDefinitions (fully declarative)', () => {
         expect(plugin.saveSettingsDebounced).toHaveBeenCalled();
     });
 
+    test('Store images in assets folder toggle is in the Import group with search aliases', () => {
+        const row = rows.find(d => d.control?.key === 'useImageAssetFolder')!;
+        expect(row.name).toBe('Store images in assets folder');
+        expect(row.control!.type).toBe('toggle');
+        expect(row.control!.defaultValue).toBe(false);
+        expect(row.desc).toContain('.assets');
+        expect(row.desc).toMatch(/same folder as the note/i);
+        expect(row.aliases).toEqual(expect.arrayContaining(['image assets', 'attachments', 'folder']));
+    });
+
     test('image link format is a dropdown with both syntaxes and the wikilink default', () => {
         const row = rows.find(d => d.control?.key === 'imageLinkStyle')!;
         expect(row.name).toBe('Image link format');
@@ -129,6 +141,8 @@ describe('getSettingDefinitions (fully declarative)', () => {
         const byKey = new Map(rows.filter(d => d.control).map(d => [d.control!.key, d.control!]));
         expect(byKey.get('enableDebugLogging')!.defaultValue).toBe(DEFAULT_SETTINGS.enableDebugLogging);
         expect(byKey.get('enablePageIdCache')!.defaultValue).toBe(DEFAULT_SETTINGS.enablePageIdCache);
+        expect(byKey.get('useImageAssetFolder')!.defaultValue).toBe(DEFAULT_SETTINGS.useImageAssetFolder);
+        expect(DEFAULT_SETTINGS.useImageAssetFolder).toBe(false);
     });
 
     test('every row has a searchable name and description', () => {
@@ -169,6 +183,19 @@ describe('getControlValue / setControlValue', () => {
         expect(plugin.settings.enableDebugLogging).toBe(true);
         expect(plugin.saveSettings).toHaveBeenCalledTimes(1);
         expect(plugin.saveSettingsDebounced).not.toHaveBeenCalled();
+    });
+
+    test('useImageAssetFolder toggle is read, persisted immediately, and typed-validated', () => {
+        const { tab, plugin } = makeTab();
+        expect(tab.getControlValue('useImageAssetFolder')).toBe(false);
+
+        void tab.setControlValue('useImageAssetFolder', true);
+        expect(plugin.settings.useImageAssetFolder).toBe(true);
+        expect(plugin.saveSettings).toHaveBeenCalledTimes(1);
+        expect(plugin.saveSettingsDebounced).not.toHaveBeenCalled();
+
+        void tab.setControlValue('useImageAssetFolder', 'yes');
+        expect(plugin.settings.useImageAssetFolder).toBe(true);
     });
 
     test('imageLinkStyle is read and persisted immediately for valid values only', () => {

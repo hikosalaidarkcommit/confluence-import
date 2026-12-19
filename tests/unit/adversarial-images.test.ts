@@ -158,10 +158,10 @@ describe('Adversarial Image Import', () => {
             const importer = new ImageImporter(app as any, client, mockLogger);
 
             const unrelated = new TFile();
-            unrelated.path = 'note.assets/manual-upload.png';
+            unrelated.path = 'manual-upload.png';
 
             (app.vault.getAbstractFileByPath as jest.Mock).mockImplementation((p: string) =>
-                p === 'note.assets/manual-upload.png' ? unrelated : null
+                p === 'manual-upload.png' ? unrelated : null
             );
 
             const summary = await importer.downloadAll('1', [
@@ -171,7 +171,7 @@ describe('Adversarial Image Import', () => {
             expect(summary.reused).toBe(0);
             expect(summary.outcomes[0].status).toBe('imported');
             expect(summary.outcomes[0].createdPath).toBeUndefined();
-            expect((app as any).__files.has('note.assets/manual-upload.png')).toBe(false);
+            expect((app as any).__files.has('manual-upload.png')).toBe(false);
         });
     });
 });

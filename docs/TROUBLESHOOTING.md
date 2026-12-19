@@ -63,6 +63,14 @@ Each note allows one import at a time, covering the whole fetch → preview →
 apply flow. Finish or cancel the open preview before starting another import
 on the same note. Imports on different notes are independent.
 
+### Where are imported images saved?
+
+By default, images are written directly in the same folder as the note
+(`folder/My Note.md` → `folder/confluence-<pageId>-<hash>.png`). Enable
+**Store images in assets folder** in settings to keep them in a
+`<note name>.assets/` folder beside the note instead. If an image cannot be
+downloaded, the note keeps the remote URL plus a visible warning callout.
+
 ### An image shows "下載逾時" (download timed out)
 
 Each image download has a 30-second soft limit. Slow networks or very large

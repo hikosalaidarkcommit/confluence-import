@@ -154,4 +154,13 @@ describe('parseStoredSettings (loadData runtime validation)', () => {
         expect(parseStoredSettings({ imageLinkStyle: 123 }).imageLinkStyle).toBe('wikilink');
         expect(parseStoredSettings({}).imageLinkStyle).toBe('wikilink');
     });
+
+    test('useImageAssetFolder: only explicit true is true; everything else falls back to false', () => {
+        expect(DEFAULT_SETTINGS.useImageAssetFolder).toBe(false);
+        expect(parseStoredSettings({ useImageAssetFolder: true }).useImageAssetFolder).toBe(true);
+        expect(parseStoredSettings({ useImageAssetFolder: false }).useImageAssetFolder).toBe(false);
+        expect(parseStoredSettings({ useImageAssetFolder: 'true' }).useImageAssetFolder).toBe(false);
+        expect(parseStoredSettings({ useImageAssetFolder: 1 }).useImageAssetFolder).toBe(false);
+        expect(parseStoredSettings({}).useImageAssetFolder).toBe(false);
+    });
 });

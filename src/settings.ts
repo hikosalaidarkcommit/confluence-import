@@ -18,6 +18,7 @@ const IMMEDIATE_SAVE_KEYS: ReadonlySet<string> = new Set([
     'enablePageIdCache',
     'importImages',
     'imageLinkStyle',
+    'useImageAssetFolder',
 ]);
 
 /**
@@ -56,6 +57,7 @@ export class ConfluenceSettingsTab extends PluginSettingTab {
             case 'enablePageIdCache': return this.plugin.settings.enablePageIdCache;
             case 'importImages': return this.plugin.settings.importImages;
             case 'imageLinkStyle': return this.plugin.settings.imageLinkStyle;
+            case 'useImageAssetFolder': return this.plugin.settings.useImageAssetFolder;
             default: return undefined;
         }
     }
@@ -88,6 +90,11 @@ export class ConfluenceSettingsTab extends PluginSettingTab {
             case 'imageLinkStyle':
                 if (value === 'wikilink' || value === 'markdown') {
                     this.plugin.settings.imageLinkStyle = value;
+                }
+                break;
+            case 'useImageAssetFolder':
+                if (typeof value === 'boolean') {
+                    this.plugin.settings.useImageAssetFolder = value;
                 }
                 break;
             default:
@@ -173,9 +180,15 @@ export class ConfluenceSettingsTab extends PluginSettingTab {
                 items: [
                     {
                         name: 'Import images',
-                        desc: 'Download Confluence attachment images into a "<note name>.assets" folder beside each note and link them locally. When off, images stay as remote links and no image downloads occur. External (non-Confluence) images are never downloaded either way.',
+                        desc: 'Download Confluence attachment images beside each note and link them locally. When off, images stay as remote links and no image downloads occur. External (non-Confluence) images are never downloaded either way.',
                         aliases: ['images', 'attachments', 'download'],
                         control: { type: 'toggle', key: 'importImages', defaultValue: true },
+                    },
+                    {
+                        name: 'Store images in assets folder',
+                        desc: 'On: imported images go into a "<note basename>.assets" folder beside the note. Off (default): images are saved directly in the same folder as the note.',
+                        aliases: ['image assets', 'attachments', 'folder', 'assets'],
+                        control: { type: 'toggle', key: 'useImageAssetFolder', defaultValue: false },
                     },
                     {
                         name: 'Image link format',

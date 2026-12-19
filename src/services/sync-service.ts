@@ -214,6 +214,7 @@ export class ConfluenceSyncService {
                     let imageSummary: ImageImportSummary | null = null;
                     const imageImporter = new ImageImporter(this.app, apiClient, this.logger, {
                         imageLinkStyle: this.settings.imageLinkStyle,
+                        useImageAssetFolder: this.settings.useImageAssetFolder,
                     });
                     try {
                         this.logger.info('Pull accepted. Verifying file state before apply.');
