@@ -21,10 +21,16 @@ jobs:
           cache: npm
       - name: Install (locked)
         run: npm ci
-      - name: Audit production dependencies (gate)
-        run: npm audit --omit=dev
-      - name: Official Obsidian lint + release gate (single command)
+      - name: Official Obsidian lint + release gate (single command, includes prod audit)
         run: npm run verify
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-report
+          path: artifacts/verify-report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   memory-gate:
     # Separate job: peak-RSS thresholds were calibrated on a local macOS

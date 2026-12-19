@@ -22,7 +22,10 @@ export default defineConfig([
         languageOptions: {
             parserOptions: {
                 projectService: {
-                    allowDefaultProject: ["eslint.config.*"],
+                    allowDefaultProject: [
+                        "eslint.config.*",
+                        "tests/fixtures/lint-regressions/*.ts",
+                    ],
                 },
             },
         },

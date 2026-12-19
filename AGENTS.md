@@ -11,12 +11,26 @@ Rules for any automated agent or human contributor changing this codebase.
    npm run verify
    ```
 
-   `verify` runs `review:gate` (official Obsidian ESLint **zero warnings**), then
-   `package` (full Jest suite + typecheck + production build + deterministic zip +
-   release verification), then `sbom`. A non-zero exit means the work is not
-   done.
+   `verify` (`scripts/verify.mjs`) runs `review:gate` (official Obsidian ESLint
+   **zero warnings** plus the `review:sensors` lint-sensor check), then
+   `package` (full Jest suite + typecheck + production build + deterministic zip
+   + release verification), then `sbom`, then `npm audit --omit=dev`. A non-zero
+   exit means the work is not done. It writes machine-readable evidence to
+   `artifacts/verify-report.json` (gitignored, regenerated each run).
 3. **The final verifier must independently re-run `npm run verify`** on the
-   committed tree — do not trust a report from the change author.
+   committed tree — do not trust a report from the change author; read
+   `artifacts/verify-report.json` for the recorded exit codes.
+
+## Feedback ratchet
+
+- A defect class that **escaped** past the gates (Community Review warning,
+  security advisory, user-reported regression) must get a **sensor** before the
+  fix ships: a lint fixture under `tests/fixtures/lint-regressions/` registered
+  in `scripts/check-lint-sensors.mjs`, a unit test, or a line in
+  `docs/FEEDBACK_LOG.md` with a documented exception.
+- Every new sensor is logged in [docs/FEEDBACK_LOG.md](docs/FEEDBACK_LOG.md)
+  (date, finding, root cause, sensor, repro fixture, rerun result). No silent
+  removals of sensors or rules.
 4. If a shell is unavailable, mark the task **BLOCKED** and say which gate could
    not be run. Never claim a gate passed without its output.
 

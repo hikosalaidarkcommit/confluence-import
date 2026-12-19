@@ -16,3 +16,6 @@ data.json
 *.pfx
 credentials*.json
 secrets*.json
+
+# Verification reports (generated)
+artifacts/

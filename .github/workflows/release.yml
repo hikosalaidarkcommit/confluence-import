@@ -29,17 +29,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Official Obsidian lint gate (zero warnings)
-        run: npm run review:gate
-
-      - name: Run tests
-        run: npm test
-
-      - name: Build plugin
-        run: npm run build
-
-      - name: Full release gate (lint + package + SBOM)
+      - name: Full release gate (lint + sensors + tests + build + package + SBOM + audit)
         run: npm run verify
+
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-report
+          path: artifacts/verify-report.json
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Generate Artifact Attestations
         uses: actions/attest-build-provenance@v1

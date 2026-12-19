@@ -14,8 +14,9 @@
     "version": "node version-bump.mjs && git add manifest.json versions.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "review:gate": "eslint . --max-warnings=0",
-    "verify": "npm run review:gate && npm run package && npm run sbom"
+    "review:gate": "eslint . --max-warnings=0 && npm run review:sensors",
+    "verify": "node scripts/verify.mjs",
+    "review:sensors": "node scripts/check-lint-sensors.mjs"
   },
   "keywords": [
     "obsidian-plugin",

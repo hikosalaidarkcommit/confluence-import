@@ -12,11 +12,16 @@ npm run verify
 
 `verify` chains the whole mandatory harness:
 
+`verify` is `scripts/verify.mjs`. It records every step (command, exit code,
+duration) in `artifacts/verify-report.json` — written even on failure — and exits
+non-zero if any step fails.
+
 | Step | Command | What it proves |
 |---|---|---|
-| 1 | `npm run review:gate` → `eslint . --max-warnings=0` | Official `eslint-plugin-obsidianmd` recommended config (ESLint core + typescript-eslint type-checked + Obsidian rules) reports **0 errors and 0 warnings**, including `package.json`, `manifest.json`, and `LICENSE`. |
+| 1 | `npm run review:gate` → `eslint . --max-warnings=0` + `npm run review:sensors` | Official `eslint-plugin-obsidianmd` recommended config (ESLint core + typescript-eslint type-checked + Obsidian rules) reports **0 errors and 0 warnings**, including `package.json`, `manifest.json`, and `LICENSE`; and every previously-escaped rule still fires on its regression fixture. |
 | 2 | `npm run package` | Full Jest suite, `tsc -noEmit` typecheck, esbuild production bundle, deterministic zip of `main.js` + `manifest.json` + `styles.css`, and release verification. |
 | 3 | `npm run sbom` | CycloneDX SBOM of the production dependency set; fails closed on local-path leakage. |
+| 4 | `npm audit --omit=dev` | Production dependency audit must report 0 vulnerabilities. |
 
 ## Command matrix
 
@@ -24,14 +29,15 @@ npm run verify
 |---|---|
 | `npm run lint` | ESLint (warnings allowed — developer loop only, never a gate). |
 | `npm run lint:fix` | ESLint autofix. |
-| `npm run review:gate` | **Required gate**: ESLint with `--max-warnings=0`. |
+| `npm run review:gate` | **Required gate**: ESLint with `--max-warnings=0`, then `review:sensors`. |
+| `npm run review:sensors` | Lint-sensor regression check: each fixture under `tests/fixtures/lint-regressions/` must still trigger its official rule. |
 | `npm test` | Jest unit/integration suite. |
 | `npm run build` | `tsc -noEmit` + production esbuild bundle. |
 | `npm run test:memory` | Large-page memory check in a cold child process (advisory; machine-calibrated). |
 | `npm run package` | Tests + build + deterministic release zip + verification. |
 | `npm run verify:release` | Re-verify a produced zip (whitelist, hashes, manifest). |
 | `npm run sbom` | Generate CycloneDX SBOM. |
-| `npm run verify` | **All mandatory gates in one commutable command.** |
+| `npm run verify` | **All mandatory gates in one command** (`scripts/verify.mjs`); writes `artifacts/verify-report.json`. |
 
 ## Configuration
 
@@ -82,3 +88,25 @@ change between releases. When a dependency update introduces new findings:
    record the reason in `CHANGELOG.md`.
 4. Re-run `npm run verify` and commit the toolchain bump together with the
    source fixes.
+
+## Lint sensors and the feedback ratchet
+
+- `tests/fixtures/lint-regressions/` holds deliberately-bad snippets (one per
+  escaped rule) that are **not** linted by `eslint .` (`tests/**` is ignored).
+- `scripts/check-lint-sensors.mjs` lints each fixture with the real config using
+  `--no-ignore --no-warn-ignored --format json` and **fails** unless the expected
+  rule ID (`no-control-regex`, `no-useless-escape`, …) is reported. This turns a
+  silent rule/config regression into a red gate.
+- If `allowDefaultProject` must cover new fixtures, add only the fixture glob
+  pattern in `eslint.config.mjs` — never the fixture to the production lint set.
+- The ratchet policy, log, and runbook live in
+  [FEEDBACK_LOG.md](FEEDBACK_LOG.md). New escaped failure classes must add a
+  sensor and a log row before shipping.
+
+## Machine-readable evidence
+
+`npm run verify` writes `artifacts/verify-report.json` (gitignored, regenerated
+each run) with `schemaVersion`, `timestamp`, `git.branch`, `git.commit`, `node`,
+`platform`, per-step `{ name, command, exitCode, durationMs, passed }`, and
+overall `passed`. The final verifier reads this file after independently
+rerunning the gate; CI and the release workflow upload it as a build artifact.
